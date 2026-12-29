@@ -1,3 +1,8 @@
+/*
+ * Mortincoda — pagina di chi aspetta
+ * Copyright (C) 2026 Pietro Giannini
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import {
   adesso,
   api,
@@ -138,8 +143,11 @@ function avvisa(s, t) {
 // --- azioni ------------------------------------------------------------
 
 $("stacca").addEventListener("click", async (e) => {
-  e.currentTarget.disabled = true;
-  e.currentTarget.textContent = "Un momento…";
+  // Va tenuto da parte: dopo un await e.currentTarget vale null.
+  const bottone = e.currentTarget;
+  bottone.disabled = true;
+  bottone.textContent = "Un momento…";
+  $("erroreIngresso").classList.add("nascosto");
   try {
     const r = await api.ticket(codice);
     mio = r.n;
@@ -154,8 +162,8 @@ $("stacca").addEventListener("click", async (e) => {
       ? "Hai già staccato diversi numeri. Attendi qualche minuto."
       : `Non è stato possibile staccare il numero: ${err.message}`;
     p.classList.remove("nascosto");
-    e.currentTarget.disabled = false;
-    e.currentTarget.textContent = "Stacca il numero";
+    bottone.disabled = false;
+    bottone.textContent = "Stacca il numero";
   }
 });
 

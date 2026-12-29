@@ -1,3 +1,8 @@
+/*
+ * Mortincoda — apertura di una coda
+ * Copyright (C) 2026 Pietro Giannini
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import { api, ricorda, ricordato } from "./comune.js";
 
 const $ = (id) => document.getElementById(id);

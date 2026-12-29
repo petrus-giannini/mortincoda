@@ -1,3 +1,8 @@
+/*
+ * Mortincoda — funzioni condivise dalle tre pagine
+ * Copyright (C) 2026 Pietro Giannini
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 // Modulo condiviso dalle tre pagine.
 // L'unica riga da cambiare al deploy è questa:
 const API = "https://mortincoda.petrus-giannini.deno.net/";

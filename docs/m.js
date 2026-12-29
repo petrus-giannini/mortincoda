@@ -1,3 +1,8 @@
+/*
+ * Mortincoda — pagina di chi gestisce la coda
+ * Copyright (C) 2026 Pietro Giannini
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 import {
   api,
   avviaPolling,
