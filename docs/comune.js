@@ -5,8 +5,10 @@
  */
 // Modulo condiviso dalle tre pagine.
 // L'unica riga da cambiare al deploy è questa:
-const API = "https://mortincoda.petrus-giannini.deno.net/";
-// const API = "http://localhost:8000";
+const API = "https://mortincoda.petrus-giannini.workers.dev";
+// Riserva su Deno Deploy, fino ad aprile 2027:
+// const API = "https://mortincoda.petrus-giannini.deno.net";
+// const API = "http://localhost:8787"; // npx wrangler dev, dalla cartella backend
 
 // --- client HTTP -------------------------------------------------------
 // I POST partono come text/plain di proposito: così restano richieste
