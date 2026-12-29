@@ -1,0 +1,31 @@
+# Esegue la suite del backend a ogni push: scheda Actions su GitHub.
+# Si può anche lanciare a mano da Actions → Test backend → Run workflow.
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+name: Test backend
+
+on:
+  push:
+    paths: ["backend/**", ".github/workflows/test.yml"]
+  pull_request:
+    paths: ["backend/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Test
+        run: node --test
+      - name: La configurazione di Cloudflare è valida
+        run: npx --yes wrangler@4 deploy --dry-run

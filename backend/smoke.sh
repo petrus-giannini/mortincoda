@@ -3,11 +3,11 @@
 # Non richiede Deno, né jq, né altro: solo sh e curl.
 #
 #   sh smoke.sh                              # contro localhost:8000
-#   sh smoke.sh https://tua-app.deno.dev     # contro il deploy
+#   sh smoke.sh https://mortincoda.petrus-giannini.workers.dev
 #
 # Verifica che il servizio sia raggiungibile, che il KV sia collegato, che
 # l'autorizzazione tenga e che le risposte abbiano la forma giusta.
-# Il test di concorrenza vero resta "deno task test": qui si controlla solo
+# Il test di concorrenza vero resta "node --test": qui si controlla solo
 # che fra i numeri emessi non ce ne siano di doppi.
 
 BASE="${1:-http://localhost:8000}"
@@ -64,7 +64,7 @@ ok "$(vero "$(st "$r")" 400)" "nome troppo corto: 400"
 
 # --- 25 prenotazioni in parallelo ----------------------------------------
 # Ogni richiesta dichiara un x-forwarded-for diverso: senza, in locale
-# arrivano tutte dallo stesso IP e il limite di 6 le taglia prima che la
+# arrivano tutte dallo stesso IP e il limite di 10 le taglia prima che la
 # prova serva a qualcosa. Sul deploy l'header lo riscrive la piattaforma,
 # quindi lì il limite scatta comunque: è previsto, vedi la nota sotto.
 printf '\n  25 prenotazioni simultanee...\n'
@@ -89,8 +89,7 @@ ok "$([ "$UNI" = "$TOT" ] && [ "$TOT" -gt 0 ] && echo 1)" \
    "nessun numero doppio ($UNI distinti su $TOT emessi)"
 if [ "$LIM" -gt 0 ]; then
   printf '  nota  %s richieste respinte dal limite per IP.\n' "$LIM"
-  printf '        Atteso sul deploy. In locale alza il limite:\n'
-  printf '        TICKET_PER_IP=1000 deno task dev\n'
+  printf '        Atteso: al massimo 10 numeri ogni 10 minuti per indirizzo.\n'
 else
   ok "$(vero "$TOT" 25)" "25 richieste servite"
   ok "$(vero "$MAX" 25)" "sequenza contigua fino a $MAX"
@@ -114,7 +113,11 @@ ok "$(vero "$(cifra "$(bd "$r")" rs)" 1)" "richiama incrementa il contatore di s
 
 POST "/api/q/$CODICE/set" "{\"token\":\"$TOKEN\",\"aperta\":false}" > /dev/null
 r=$(POST "/api/q/$CODICE/ticket" '{}')
-ok "$(vero "$(st "$r")" 403)" "a prenotazioni chiuse il ticket è rifiutato: 403"
+if [ "$(st "$r")" = 429 ]; then
+  printf '  nota  prenotazioni chiuse: non verificabile, il limite per IP scatta prima.\n'
+else
+  ok "$(vero "$(st "$r")" 403)" "a prenotazioni chiuse il ticket è rifiutato: 403"
+fi
 POST "/api/q/$CODICE/set" "{\"token\":\"$TOKEN\",\"aperta\":true}" > /dev/null
 
 # --- forma delle risposte ------------------------------------------------

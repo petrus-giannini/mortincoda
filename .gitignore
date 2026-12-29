@@ -1,0 +1,55 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+.fseventsd
+.DocumentRevisions-V100
+.TemporaryItems
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# Linux
+*~
+.directory
+.Trash-*
+
+# Editor / IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*.sublime-workspace
+
+# Dependencies and build output
+node_modules/
+dist/
+build/
+.cache/
+
+# Logs and temporary files
+*.log
+npm-debug.log*
+*.tmp
+*.bak
+*.orig
+
+# Secrets and local configuration
+.env
+.env.*
+*.pem
+*.key
+
+# Spreadsheet lock files
+~$*
+.~lock.*#
+
+# Cloudflare Wrangler
+.wrangler/
+.dev.vars*

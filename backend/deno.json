@@ -1,8 +1,8 @@
 {
   "tasks": {
     "dev": "deno run --watch --unstable-kv --allow-net --allow-env --allow-read --allow-write main.ts",
-    "test": "KV_PATH=:memory: deno test --unstable-kv --allow-net --allow-env --allow-read --allow-write",
-    "check": "deno check main.ts test.ts && deno lint && deno fmt --check"
+    "test": "node --test",
+    "check": "deno check main.ts && deno lint && deno fmt --check"
   },
 
   "// deploy": [

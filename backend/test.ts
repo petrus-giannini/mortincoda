@@ -1,11 +1,52 @@
-// deno task test
+/*
+ * Mortincoda — test della logica e dell'archivio per Cloudflare, senza rete.
+ * Esecuzione: node --test (Node 22.18 o successivo)
+ *
+ * Copyright (C) 2026 Pietro Giannini
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 //
 // La parte che conta è "concorrenza": venti persone che inquadrano il QR
 // nello stesso momento sono lo scenario che rompe un contatore fatto male,
 // ed è l'unico che non si scopre provando a mano.
 
-import { assert, assertEquals } from "@std/assert";
-import { gestisci, nuovaMedia } from "./main.ts";
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { ArchivioDO, TTL_MS } from "./archivio-do.ts";
+import { type Archivio, gestisci as gestisciCon, nuovaMedia } from "./gestione.ts";
+
+const assertEquals = assert.deepEqual;
+
+// Un archivio per codice, come i Durable Objects. La memoria simulata copia i valori
+// come quella vera, e la sveglia ha un ritardo casuale per far accavallare le richieste.
+const sveglie = new Map<string, number>();
+const oggetti = new Map<string, ArchivioDO>();
+function oggetto(codice: string): ArchivioDO {
+  let o = oggetti.get(codice);
+  if (!o) {
+    const dati = new Map<string, unknown>();
+    o = new ArchivioDO({
+      kv: {
+        get: (k) => structuredClone(dati.get(k)),
+        put: (k, v) => void dati.set(k, structuredClone(v)),
+      },
+      setAlarm: async (quando) => {
+        sveglie.set(codice, quando);
+        await new Promise((ok) => setTimeout(ok, Math.random() * 5));
+      },
+    });
+    oggetti.set(codice, o);
+  }
+  return o;
+}
+const archivio: Archivio = {
+  crea: (c, coda) => oggetto(c).crea(c, coda),
+  leggi: (c) => oggetto(c).leggi(c),
+  emetti: (c) => oggetto(c).emetti(c),
+  aggiorna: (c, muta) => oggetto(c).aggiorna(c, muta),
+};
+const gestisci = (req: Request, origini: string[] = []) =>
+  gestisciCon(req, { archivio, origini });
 
 let ip = 0;
 const nuovoIp = () => `10.0.${(++ip >> 8) & 255}.${ip & 255}`;
@@ -34,7 +75,7 @@ const stato = async (c: string) => await (await get(`/api/q/${c}`)).json();
 
 // ---------------------------------------------------------------- creazione
 
-Deno.test("crea una coda con codice e token distinti", async () => {
+test("crea una coda con codice e token distinti", async () => {
   const r = await post("/api/queues", { nome: "  Studio   Rossi  " });
   assertEquals(r.status, 201);
   const q = await r.json();
@@ -47,11 +88,11 @@ Deno.test("crea una coda con codice e token distinti", async () => {
   );
 });
 
-Deno.test("rifiuta un nome troppo corto", async () => {
+test("rifiuta un nome troppo corto", async () => {
   assertEquals((await post("/api/queues", { nome: "x" })).status, 400);
 });
 
-Deno.test("300 code, nessuna collisione di codice", async () => {
+test("300 code, nessuna collisione di codice", async () => {
   const codici = new Set<string>();
   for (let i = 0; i < 300; i++) codici.add((await nuovaCoda("C" + i)).codice);
   assertEquals(codici.size, 300);
@@ -60,7 +101,7 @@ Deno.test("300 code, nessuna collisione di codice", async () => {
 // ------------------------------------------------------------- concorrenza
 
 for (const N of [25, 60]) {
-  Deno.test(`${N} prenotazioni simultanee ricevono numeri distinti`, async () => {
+  test(`${N} prenotazioni simultanee ricevono numeri distinti`, async () => {
     const q = await nuovaCoda("Burst " + N);
     const esiti = await Promise.all(
       Array.from({ length: N }, () => post(`/api/q/${q.codice}/ticket`)),
@@ -75,7 +116,7 @@ for (const N of [25, 60]) {
   });
 }
 
-Deno.test("prenotazioni e chiamate in parallelo non si disturbano", async () => {
+test("prenotazioni e chiamate in parallelo non si disturbano", async () => {
   const q = await nuovaCoda("Misto");
   await Promise.all(Array.from({ length: 10 }, () => post(`/api/q/${q.codice}/ticket`)));
 
@@ -92,7 +133,7 @@ Deno.test("prenotazioni e chiamate in parallelo non si disturbano", async () => 
 
 // ----------------------------------------------------------- autorizzazione
 
-Deno.test("i comandi del master richiedono il token", async () => {
+test("i comandi del master richiedono il token", async () => {
   const q = await nuovaCoda();
   assertEquals((await post(`/api/q/${q.codice}/next`, {})).status, 403);
   assertEquals((await post(`/api/q/${q.codice}/next`, { token: "X".repeat(26) })).status, 403);
@@ -102,7 +143,7 @@ Deno.test("i comandi del master richiedono il token", async () => {
   );
 });
 
-Deno.test("lo stato pubblico non contiene segreti", async () => {
+test("lo stato pubblico non contiene segreti", async () => {
   const q = await nuovaCoda();
   const testo = await (await get(`/api/q/${q.codice}`)).text();
   assert(!testo.includes("adminHash"));
@@ -112,7 +153,7 @@ Deno.test("lo stato pubblico non contiene segreti", async () => {
 
 // ------------------------------------------------------------- media mobile
 
-Deno.test("la media mobile scarta pause e rimbalzi", () => {
+test("la media mobile scarta pause e rimbalzi", () => {
   const c = (chiamatoIl: number, media = 90_000, serviti = 5) =>
     // deno-lint-ignore no-explicit-any
     ({ chiamatoIl, mediaServizioMs: media, serviti } as any);
@@ -134,7 +175,7 @@ Deno.test("la media mobile scarta pause e rimbalzi", () => {
   assertEquals(nuovaMedia(c(ora - 120_000, 0, 0), ora).media, 120_000, "primo campione");
 });
 
-Deno.test("una pausa nel mezzo non avvelena la stima", async () => {
+test("una pausa nel mezzo non avvelena la stima", async () => {
   const q = await nuovaCoda("Tempo");
   for (let i = 0; i < 6; i++) await post(`/api/q/${q.codice}/ticket`);
 
@@ -159,7 +200,7 @@ Deno.test("una pausa nel mezzo non avvelena la stima", async () => {
 
 // ----------------------------------------------------------------- comandi
 
-Deno.test("richiama, correggi, chiudi", async () => {
+test("richiama, correggi, chiudi", async () => {
   const q = await nuovaCoda("Controlli");
   const T = { token: q.token };
 
@@ -196,21 +237,21 @@ Deno.test("richiama, correggi, chiudi", async () => {
   assertEquals((await post(`/api/q/${q.codice}/next`, T)).status, 409, "nessuno in attesa");
 });
 
-Deno.test("il limite per IP vale solo sulle prenotazioni", async () => {
+test("il limite per IP vale solo sulle prenotazioni", async () => {
   const q = await nuovaCoda("Limite");
   const fisso = "10.9.9.9";
   const esiti: number[] = [];
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < 13; i++) {
     esiti.push((await post(`/api/q/${q.codice}/ticket`, {}, fisso)).status);
   }
-  assertEquals(esiti.filter((s) => s === 201).length, 6);
+  assertEquals(esiti.filter((s) => s === 201).length, 10);
   assertEquals(esiti.filter((s) => s === 429).length, 3);
   assertEquals((await post(`/api/q/${q.codice}/ticket`)).status, 201, "altro IP non penalizzato");
 });
 
 // --------------------------------------------------------------- protocollo
 
-Deno.test("protocollo HTTP", async () => {
+test("protocollo HTTP", async () => {
   const q = await nuovaCoda();
   assertEquals((await get("/api/q/ZZZZZZZZ")).status, 404);
   assertEquals((await get(`/api/q/${q.codice.toLowerCase()}`)).status, 200, "codice case-insensitive");
@@ -224,4 +265,37 @@ Deno.test("protocollo HTTP", async () => {
     new Request("http://test/api/queues", { method: "POST", body: "non-json" }),
   );
   assertEquals(rotto.status, 400, "corpo illeggibile dà 400, non 500");
+});
+
+test("CORS: solo le origini ammesse", async () => {
+  const chiedi = async (origine: string) =>
+    (await gestisci(
+      new Request("http://test/", { headers: { origin: origine } }),
+      ["https://petrus-giannini.github.io"],
+    )).headers.get("access-control-allow-origin");
+  assertEquals(await chiedi("https://petrus-giannini.github.io"), "https://petrus-giannini.github.io");
+  assertEquals(await chiedi("https://altrove.it"), "null");
+});
+
+test("ogni attività sposta la scadenza a 24 ore", async () => {
+  const q = await nuovaCoda("Scadenza");
+  const vero = Date.now;
+  const dopo = vero() + 3_600_000;
+  Date.now = () => dopo;
+  try {
+    await post(`/api/q/${q.codice}/ticket`);
+  } finally {
+    Date.now = vero;
+  }
+  assertEquals(sveglie.get(q.codice), dopo + TTL_MS);
+});
+
+test("un guasto dell'archivio dà 500 con le intestazioni CORS", async () => {
+  const guasto = () => Promise.reject(new Error("prova"));
+  const r = await gestisciCon(new Request("http://test/api/q/ABCDEFGH"), {
+    archivio: { crea: guasto, leggi: guasto, emetti: guasto, aggiorna: guasto },
+    origini: [],
+  });
+  assertEquals(r.status, 500);
+  assert(r.headers.get("access-control-allow-origin"));
 });

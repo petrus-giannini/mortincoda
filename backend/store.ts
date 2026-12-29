@@ -1,6 +1,12 @@
-// Strato di persistenza. È l'unico file che conosce Deno KV.
-// Per migrare a Cloudflare (Durable Objects o D1) si riscrive solo questo:
-// il resto del backend usa crea / leggi / emetti / aggiorna / pulisci.
+/**
+ * Mortincoda — archivio su Deno KV, per la versione di riserva su Deno Deploy.
+ * L'equivalente per Cloudflare è archivio-do.ts.
+ *
+ * Copyright (C) 2026 Pietro Giannini
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+import { type Coda, Conflitto, type Vista } from "./gestione.ts";
+
 //
 // Due chiavi per coda, e la separazione non è cosmetica:
 //
@@ -13,24 +19,6 @@
 // nello stesso momento con il master che preme "prossimo". Separati, le due
 // popolazioni di scrittori non si contendono mai la stessa chiave.
 
-export interface Coda {
-  nome: string;
-  adminHash: string;
-  inServizio: number;
-  chiamatoIl: number; // epoch ms dell'ultima chiamata, 0 se mai chiamato
-  richiamiSeq: number;
-  mediaServizioMs: number;
-  serviti: number; // campioni accettati nella media
-  aperta: boolean;
-  creataIl: number;
-  ver: number;
-}
-
-export interface Vista {
-  coda: Coda;
-  emessi: number;
-}
-
 export const TTL_MS = 24 * 60 * 60 * 1000;
 const TENTATIVI = 20;
 
@@ -39,8 +27,6 @@ const kv = await Deno.openKv(Deno.env.get("KV_PATH") || undefined);
 
 const kCoda = (c: string) => ["coda", c];
 const kCont = (c: string) => ["contatore", c];
-
-export class Conflitto extends Error {}
 
 const attendi = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 

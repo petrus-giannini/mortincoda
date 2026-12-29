@@ -1,0 +1,22 @@
+{
+  // Configurazione di Cloudflare Workers.
+  // "name" deve coincidere con il nome del Worker nella dashboard.
+  "name": "mortincoda",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+
+  // Un Durable Object per ogni coda. Il piano gratuito ammette solo quelli SQLite.
+  "durable_objects": {
+    "bindings": [{ "name": "CODE", "class_name": "CodaDO" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["CodaDO"] }],
+
+  // Siti da cui il browser può chiamare il servizio, separati da virgola.
+  "vars": { "ORIGINI": "https://petrus-giannini.github.io" },
+
+  // Conserva le altre variabili impostate nella dashboard.
+  "keep_vars": true,
+
+  "observability": { "enabled": true }
+}
