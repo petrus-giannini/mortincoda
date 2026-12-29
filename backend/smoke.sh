@@ -1,4 +1,8 @@
 #!/bin/sh
+# Mortincoda — verifica del backend
+# Copyright (C) 2026 Pietro Giannini
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
 # Smoke test end-to-end contro un backend già in esecuzione.
 # Non richiede Deno, né jq, né altro: solo sh e curl.
 #
