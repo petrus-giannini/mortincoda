@@ -140,7 +140,7 @@ export function avviaPolling({ leggi, aggiorna, suErrore, intervallo }) {
     try {
       aggiorna(s);
     } catch (e) {
-      console.error("[eliminacode] errore nel disegno della pagina:", e, s);
+      console.error("[mortincoda] errore nel disegno della pagina:", e, s);
     }
 
     riprogramma();
@@ -219,7 +219,7 @@ export function notifica(titolo, testo) {
   try {
     if ("Notification" in globalThis && Notification.permission === "granted" &&
       document.visibilityState !== "visible") {
-      new Notification(titolo, { body: testo, tag: "eliminacode", renotify: true });
+      new Notification(titolo, { body: testo, tag: "mortincoda", renotify: true });
     }
   } catch { /* non supportato */ }
 }
