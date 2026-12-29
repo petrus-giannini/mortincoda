@@ -121,6 +121,7 @@ export function avviaPolling({ leggi, aggiorna, suErrore, intervallo }) {
     const attesa = fallimenti > 0
       ? Math.min(2000 * 2 ** (fallimenti - 1), 30000)
       : intervallo();
+    clearTimeout(timer); // se due giri si accavallano, ne resta programmato uno solo
     timer = setTimeout(giro, attesa);
   }
 

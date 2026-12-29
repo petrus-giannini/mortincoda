@@ -154,6 +154,9 @@ $("stacca").addEventListener("click", async (e) => {
     ricorda(CHIAVE, mio);
     history.replaceState(null, "", `q.html?c=${codice}&n=${mio}`);
     mostra(r);
+    // Il prossimo controllo era fissato a 10 secondi, quando il numero non c'era ancora:
+    // si riparte subito, con l'intervallo giusto per la posizione in coda.
+    polling.subito();
     // L'audio va sbloccato da un gesto: questo è l'unico momento sicuro.
     attiva();
   } catch (err) {
